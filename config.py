@@ -17,7 +17,7 @@ class ConfigDict(TypedDict):
     stats_token: str | None
     api_key: str | None
     metrics_api_url: str | None
-    front_config_file: str | None
+    front_config_url: str
 
 
 ENVS_CONF: dict[Literal["prod", "demo", "local"], ConfigDict] = {
@@ -32,7 +32,10 @@ ENVS_CONF: dict[Literal["prod", "demo", "local"], ConfigDict] = {
         "org_api": "https://raw.githubusercontent.com/opendatateam/udata-front-kit-universe/refs/heads/artifacts/dist/ecospheres-prod/organizations-datasets.json",
         "api_key": os.getenv("DATAGOUV_API_KEY_PROD"),
         "metrics_api_url": "https://metric-api.data.gouv.fr/api",
-        "front_config_file": "https://raw.githubusercontent.com/opendatateam/udata-front-kit/refs/heads/ecospheres-prod/configs/ecospheres/config.yaml",
+        # FIXME: switch to https://ecologie.data.gouv.fr/site-config.json once ecospheres prod
+        # is deployed with opendatateam/udata-front-kit#1458. Pinned to the last prod release:
+        # after #1458 the ecospheres-prod branch's config.yaml no longer holds prod values.
+        "front_config_url": "https://raw.githubusercontent.com/opendatateam/udata-front-kit/refs/tags/ecospheres-prod-20261123-1/configs/ecospheres/config.yaml",
     },
     "demo": {
         "universe_name": "univers-ecospheres",
@@ -45,7 +48,7 @@ ENVS_CONF: dict[Literal["prod", "demo", "local"], ConfigDict] = {
         "org_api": "https://raw.githubusercontent.com/opendatateam/udata-front-kit-universe/refs/heads/artifacts/dist/ecospheres-demo/organizations-datasets.json",
         "api_key": os.getenv("DATAGOUV_API_KEY"),
         "metrics_api_url": None,
-        "front_config_file": "https://raw.githubusercontent.com/opendatateam/udata-front-kit/refs/heads/main/configs/ecospheres/config.yaml",
+        "front_config_url": "https://demo.ecologie.data.gouv.fr/site-config.json",
     },
     "local": {
         "universe_name": "ecospheres",
@@ -58,7 +61,7 @@ ENVS_CONF: dict[Literal["prod", "demo", "local"], ConfigDict] = {
         "org_api": "https://raw.githubusercontent.com/opendatateam/udata-front-kit-universe/refs/heads/artifacts/dist/ecospheres-demo/organizations-datasets.json",
         "api_key": os.getenv("DATAGOUV_API_KEY"),
         "metrics_api_url": None,
-        "front_config_file": "https://raw.githubusercontent.com/opendatateam/udata-front-kit/refs/heads/main/configs/ecospheres/config.yaml",
+        "front_config_url": "https://demo.ecologie.data.gouv.fr/site-config.json",
     },
 }
 
@@ -72,8 +75,8 @@ def get_config_value(env: str, key: str) -> str:
 
 
 def get_front_config(env: str, session: Session | None = None) -> dict:
+    """Site config from udata-front-kit for this env (JSON or YAML: safe_load parses both)"""
     s = session or requests
-    config_file = get_config_value(env, "front_config_file")
-    r = s.get(config_file)
+    r = s.get(get_config_value(env, "front_config_url"))
     r.raise_for_status()
     return safe_load(r.content)
