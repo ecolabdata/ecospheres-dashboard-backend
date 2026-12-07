@@ -3,7 +3,6 @@ from typing import Literal, TypedDict
 
 import requests
 from requests.sessions import Session
-from yaml import safe_load
 
 
 class ConfigDict(TypedDict):
@@ -32,10 +31,7 @@ ENVS_CONF: dict[Literal["prod", "demo", "local"], ConfigDict] = {
         "org_api": "https://raw.githubusercontent.com/opendatateam/udata-front-kit-universe/refs/heads/artifacts/dist/ecospheres-prod/organizations-datasets.json",
         "api_key": os.getenv("DATAGOUV_API_KEY_PROD"),
         "metrics_api_url": "https://metric-api.data.gouv.fr/api",
-        # FIXME: switch to https://ecologie.data.gouv.fr/site-config.json once ecospheres prod
-        # is deployed with opendatateam/udata-front-kit#1458. Pinned to the last prod release:
-        # after #1458 the ecospheres-prod branch's config.yaml no longer holds prod values.
-        "front_config_url": "https://raw.githubusercontent.com/opendatateam/udata-front-kit/refs/tags/ecospheres-prod-20261123-1/configs/ecospheres/config.yaml",
+        "front_config_url": "https://ecologie.data.gouv.fr/site-config.json",
     },
     "demo": {
         "universe_name": "univers-ecospheres",
@@ -75,8 +71,8 @@ def get_config_value(env: str, key: str) -> str:
 
 
 def get_front_config(env: str, session: Session | None = None) -> dict:
-    """Site config from udata-front-kit for this env (JSON or YAML: safe_load parses both)"""
+    """Site config as resolved and published by udata-front-kit for this env"""
     s = session or requests
     r = s.get(get_config_value(env, "front_config_url"))
     r.raise_for_status()
-    return safe_load(r.content)
+    return r.json()
